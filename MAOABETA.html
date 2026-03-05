@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Madrasah Academic Olympic Assessment (MAOA)</title>
+<style>
+body{font-family:Arial;margin:0;background:#f4f6f9}
+.container{display:none;padding:20px}
+.login{display:flex;justify-content:center;align-items:center;height:100vh}
+.card{background:white;padding:30px;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.2);width:350px}
+input,select,button{width:100%;padding:8px;margin:5px 0}
+button{background:#006400;color:white;border:none;cursor:pointer}
+button:hover{background:#004d00}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+.sidebar{width:200px;position:fixed;left:0;top:0;bottom:0;background:#003366;color:white;padding:10px}
+.content{margin-left:220px;padding:20px}
+.question-box{background:white;padding:20px;border-radius:10px}
+.option{border:1px solid #ccc;padding:10px;margin:5px 0;cursor:pointer;border-radius:5px}
+.correct{background:#4CAF50;color:white}
+.wrong{background:#f44336;color:white}
+.timer{font-size:18px;font-weight:bold;color:red}
+.nav-box span{display:inline-block;border:1px solid #ccc;padding:5px 8px;margin:3px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="login" id="loginPage">
+<div class="card">
+<h2>Madrasah Academic Olympic Assessment</h2>
+<input id="name" placeholder="Full Name">
+<input id="class" placeholder="Class (e.g 9A)">
+<input id="school" placeholder="Origin Madrasah">
+<button onclick="login()">Enter Assessment</button>
+</div>
+</div>
+
+<div class="container" id="dashboard">
+<h2>Student Dashboard</h2>
+<h3 id="studentInfo"></h3>
+<table>
+<tr><th>Subject</th><th>Score</th><th>Action</th></tr>
+<tbody id="subjectTable"></tbody>
+</table>
+<h3>🏆 Ranking</h3>
+<table>
+<tr><th>Rank</th><th>Name</th><th>Class</th><th>Madrasah</th><th>Average</th></tr>
+<tbody id="rankingTable"></tbody>
+</table>
+</div>
+
+<div class="container" id="examPage">
+<div class="sidebar">
+<h3>MAOA</h3>
+<p id="examStudent"></p>
+<div class="timer" id="timer"></div>
+<button onclick="finishExam()">Finish</button>
+</div>
+
+<div class="content">
+<div class="question-box">
+<h3 id="subjectTitle"></h3>
+<p id="questionText"></p>
+<div id="options"></div>
+</div>
+<div class="nav-box" id="navBox"></div>
+</div>
+</div>
+
+<script>
+const subjects=["IPA","IPS","Matematika","Pendidikan Pancasila","Bahasa Indonesia","Bahasa Inggris"];
+let questions={};
+let currentSubject="";
+let currentIndex=0;
+let answers=[];
+let timerInterval;
+let timeLeft=600;
+
+questions["IPA"] = [
+{q:"Sebuah benda bermassa 2 kg bergerak dengan kecepatan 5 m/s. Berapa energi kinetiknya?",
+options:["10 Joule","25 Joule","50 Joule","5 Joule"],answer:1},
+
+{q:"Jika gaya 20 N bekerja pada benda bermassa 4 kg, percepatannya adalah...",
+options:["2 m/s²","4 m/s²","5 m/s²","10 m/s²"],answer:2},
+
+{q:"Organ yang berfungsi memompa darah adalah...",
+options:["Paru-paru","Jantung","Hati","Ginjal"],answer:1},
+
+{q:"Fotosintesis memerlukan cahaya dan...",
+options:["Oksigen","Karbon dioksida","Nitrogen","Hidrogen"],answer:1},
+
+{q:"Perubahan wujud dari cair menjadi gas disebut...",
+options:["Membeku","Mencair","Menguap","Menyublim"],answer:2},
+
+{q:"Planet terbesar di tata surya adalah...",
+options:["Bumi","Mars","Jupiter","Saturnus"],answer:2},
+
+{q:"Alat untuk mengukur kuat arus listrik adalah...",
+options:["Voltmeter","Amperemeter","Barometer","Termometer"],answer:1},
+
+{q:"Jika hambatan diperbesar, arus listrik akan...",
+options:["Naik","Tetap","Turun","Hilangan"],answer:2},
+
+{q:"Getaran lengkap terjadi jika benda bergerak...",
+options:["Sekali arah","Bolak balik satu kali","Diam","Setengah putaran"],answer:1},
+
+{q:"Zat yang tidak dapat diuraikan lagi disebut...",
+options:["Campuran","Unsur","Larutan","Senyawa"],answer:1},
+
+{q:"Contoh gaya gesek terjadi saat...",
+options:["Benda jatuh","Ban menyentuh jalan","Air mengalir","Angin bertiup"],answer:1},
+
+{q:"Satuan tekanan adalah...",
+options:["Newton","Pascal","Watt","Joule"],answer:1},
+
+{q:"Reaksi kimia ditandai dengan...",
+options:["Perubahan warna","Perubahan suhu","Gas terbentuk","Semua benar"],answer:3},
+
+{q:"Sistem pernapasan manusia terjadi di...",
+options:["Jantung","Paru-paru","Lambung","Usus"],answer:1},
+
+{q:"Jika frekuensi naik, periode akan...",
+options:["Naik","Turun","Tetap","Hilang"],answer:1}
+];
+
+questions["IPS"] = [
+{q:"Kerja sama antar negara di Asia Tenggara disebut...",
+options:["APEC","ASEAN","PBB","OPEC"],answer:1},
+
+{q:"Benua terbesar di dunia adalah...",
+options:["Afrika","Asia","Eropa","Amerika"],answer:1},
+
+{q:"Faktor utama perdagangan internasional adalah...",
+options:["Perbedaan SDA","Kesamaan budaya","Iklim sama","Bahasa sama"],answer:0},
+
+{q:"Kegiatan distribusi bertujuan untuk...",
+options:["Memproduksi","Menyalurkan barang","Mengonsumsi","Menyimpan"],answer:1},
+
+{q:"Inflasi berarti...",
+options:["Harga turun","Harga naik terus","Barang langka","Uang hilang"],answer:1},
+
+{q:"Letak astronomis Indonesia menyebabkan...",
+options:["2 musim","4 musim","Salju","Gurun"],answer:0},
+
+{q:"Globalisasi berdampak pada...",
+options:["Perdagangan cepat","Informasi cepat","Budaya masuk","Semua benar"],answer:3},
+
+{q:"Kegiatan konsumsi dilakukan oleh...",
+options:["Produsen","Distributor","Konsumen","Pemerintah"],answer:2},
+
+{q:"Sumber daya alam yang dapat diperbarui adalah...",
+options:["Minyak","Batubara","Hutan","Emas"],answer:2},
+
+{q:"Negara maju memiliki ciri...",
+options:["IPTEK tinggi","Pendapatan rendah","Pengangguran tinggi","SDM rendah"],answer:0},
+
+{q:"Pasar tempat penjual dan pembeli bertemu disebut...",
+options:["Distribusi","Produksi","Pasar","Ekspor"],answer:2},
+
+{q:"Ekspor berarti...",
+options:["Membeli luar negeri","Menjual ke luar negeri","Menabung","Meminjam"],answer:1},
+
+{q:"Urbanisasi adalah...",
+options:["Pindah desa ke kota","Pindah kota ke desa","Migrasi antar negara","Wisata"],answer:0},
+
+{q:"Perdagangan bebas berarti...",
+options:["Tanpa pajak","Tanpa aturan","Tanpa hambatan","Tanpa uang"],answer:2},
+
+{q:"Kegiatan ekonomi utama masyarakat pantai adalah...",
+options:["Pertanian","Perkebunan","Nelayan","Tambang"],answer:2}
+];
+
+questions["Matematika"] = [
+{q:"Jika 3x + 5 = 20, maka nilai x adalah...",options:["3","4","5","6"],answer:2},
+{q:"Hasil dari √144 adalah...",options:["10","11","12","13"],answer:2},
+{q:"Jika panjang persegi 8 cm, luasnya adalah...",options:["16","32","64","80"],answer:2},
+{q:"Gradien garis y = 2x + 3 adalah...",options:["2","3","-2","-3"],answer:0},
+{q:"Hasil 5² + 3² adalah...",options:["25","34","28","30"],answer:1},
+{q:"Jika 2 : 5 = x : 20, maka x adalah...",options:["5","6","7","8"],answer:3},
+{q:"Keliling lingkaran dengan r=7 (π=22/7) adalah...",options:["44","22","154","88"],answer:0},
+{q:"Median dari 2,4,6,8,10 adalah...",options:["4","6","8","5"],answer:1},
+{q:"Volume kubus sisi 5 cm adalah...",options:["100","125","150","75"],answer:1},
+{q:"Persamaan garis melalui (0,0) dan (2,4) adalah...",options:["y=2x","y=4x","y=x","y=3x"],answer:0},
+{q:"Jika peluang muncul angka pada koin adalah...",options:["1/3","1/4","1/2","2/3"],answer:2},
+{q:"Hasil 15% dari 200 adalah...",options:["25","30","35","40"],answer:1},
+{q:"Jika 4² × 2 = ...",options:["16","32","24","18"],answer:1},
+{q:"Sudut segitiga jika dua sudutnya 60° dan 50° adalah...",options:["60°","50°","70°","80°"],answer:2},
+{q:"Bilangan prima setelah 17 adalah...",options:["18","19","20","21"],answer:1}
+];
+
+questions["Pendidikan Pancasila"] = [
+{q:"Sila ke-3 Pancasila berbunyi...",options:["Kemanusiaan adil","Persatuan Indonesia","Kerakyatan","Ketuhanan"],answer:1},
+{q:"UUD 1945 disahkan pada tanggal...",options:["17 Agustus 1945","18 Agustus 1945","1 Juni 1945","20 Mei 1908"],answer:1},
+{q:"Lembaga legislatif adalah...",options:["Presiden","Mahkamah Agung","DPR","Polri"],answer:2},
+{q:"Hak asasi manusia berlaku sejak...",options:["Dewasa","Lahir","Sekolah","Nikah"],answer:1},
+{q:"Bhinneka Tunggal Ika berarti...",options:["Berbeda tetap satu","Bersatu kita teguh","Gotong royong","Adil makmur"],answer:0},
+{q:"Contoh kewajiban warga negara adalah...",options:["Mendapat pendidikan","Membayar pajak","Hak hidup","Hak memilih"],answer:1},
+{q:"Pemilu dilaksanakan setiap...",options:["3 tahun","4 tahun","5 tahun","6 tahun"],answer:2},
+{q:"Sikap toleransi berarti...",options:["Memaksa","Menghargai","Menolak","Menghina"],answer:1},
+{q:"Negara Indonesia adalah negara...",options:["Kerajaan","Serikat","Kesatuan","Koloni"],answer:2},
+{q:"Lambang negara Indonesia adalah...",options:["Burung Merpati","Garuda Pancasila","Rajawali","Elang"],answer:1},
+{q:"Musyawarah bertujuan untuk...",options:["Menang sendiri","Mufakat","Perdebatan","Voting cepat"],answer:1},
+{q:"Sikap adil berarti...",options:["Berat sebelah","Sesuai hak dan kewajiban","Memihak","Tidak peduli"],answer:1},
+{q:"Peraturan tertinggi di Indonesia adalah...",options:["UU","Perpres","UUD 1945","Perda"],answer:2},
+{q:"Kedaulatan berada di tangan...",options:["Presiden","DPR","Rakyat","MPR"],answer:2},
+{q:"Gotong royong mencerminkan sila ke...",options:["1","2","3","5"],answer:2}
+];
+
+questions["Bahasa Indonesia"] = [
+{q:"Teks yang berisi langkah-langkah disebut...",options:["Narasi","Deskripsi","Prosedur","Eksposisi"],answer:2},
+{q:"Kalimat efektif harus...",options:["Bertele-tele","Singkat jelas","Panjang","Rumit"],answer:1},
+{q:"Sinonim kata 'cerdas' adalah...",options:["Bodoh","Pintar","Malas","Lambat"],answer:1},
+{q:"Antonim kata 'tinggi' adalah...",options:["Pendek","Besar","Luas","Kecil"],answer:0},
+{q:"Teks persuasif bertujuan untuk...",options:["Menghibur","Mempengaruhi","Menceritakan","Menjelaskan"],answer:1},
+{q:"Puisi memiliki...",options:["Paragraf","Bait","Bab","Judul panjang"],answer:1},
+{q:"Ide pokok terdapat pada...",options:["Kalimat utama","Kalimat penjelas","Judul","Penutup"],answer:0},
+{q:"Teks laporan bersifat...",options:["Fiksi","Imajinatif","Faktual","Khaya"],answer:2},
+{q:"Kalimat tanya diakhiri dengan...",options:[".","!","?",";"],answer:2},
+{q:"Cerpen termasuk teks...",options:["Nonfiksi","Fiksi","Ilmiah","Resmi"],answer:1},
+{q:"Kata baku dari 'resiko' adalah...",options:["Resiko","Resikoes","Risiko","Riziko"],answer:2},
+{q:"Teks editorial berisi...",options:["Cerita","Opini","Langkah","Data angka"],answer:1},
+{q:"Paragraf deduktif memiliki kalimat utama di...",options:["Awal","Tengah","Akhir","Semua"],answer:0},
+{q:"Majas perbandingan disebut...",options:["Metafora","Ironi","Litotes","Hiperbola"],answer:0},
+{q:"Kalimat perintah bertujuan untuk...",options:["Bertanya","Memerintah","Menyapa","Menjelaskan"],answer:1}
+];
+
+questions["Bahasa Inggris"] = [
+{q:"She ___ to school every day.",options:["go","goes","going","gone"],answer:1},
+{q:"The synonym of 'big' is...",options:["Small","Large","Tiny","Short"],answer:1},
+{q:"We ___ studying now.",options:["is","are","am","be"],answer:1},
+{q:"Past tense of 'eat' is...",options:["eated","ate","eaten","eat"],answer:1},
+{q:"'Beautiful' is an example of...",options:["Verb","Adjective","Noun","Adverb"],answer:1},
+{q:"They ___ football yesterday.",options:["play","played","playing","plays"],answer:1},
+{q:"The opposite of 'happy' is...",options:["Sad","Glad","Smile","Fun"],answer:0},
+{q:"I have ___ apple.",options:["a","an","the","is"],answer:1},
+{q:"Present continuous uses...",options:["V1","V2","V-ing","V3"],answer:2},
+{q:"He ___ a doctor.",options:["is","are","am","be"],answer:0},
+{q:"'Quickly' is a...",options:["Adverb","Noun","Verb","Adjective"],answer:0},
+{q:"Plural of 'child' is...",options:["childs","childes","children","childrens"],answer:2},
+{q:"She can ___ very well.",options:["sing","sings","sang","singing"],answer:0},
+{q:"The book is ___ the table.",options:["in","on","at","to"],answer:1},
+{q:"Future tense uses...",options:["will","was","were","did"],answer:0}
+];
+
+
+
+function login(){
+let name=document.getElementById("name").value;
+let cls=document.getElementById("class").value;
+let school=document.getElementById("school").value;
+if(!name||!cls||!school){alert("Complete all fields");return;}
+localStorage.setItem("student",JSON.stringify({name,cls,school,scores:{}}));
+showDashboard();
+}
+
+function showDashboard(){
+document.getElementById("loginPage").style.display="none";
+document.getElementById("examPage").style.display="none";
+document.getElementById("dashboard").style.display="block";
+let student=JSON.parse(localStorage.getItem("student"));
+document.getElementById("studentInfo").innerText=
+student.name+" | "+student.cls+" | "+student.school;
+let table="";
+subjects.forEach(s=>{
+let score=student.scores[s]||"-";
+table+=`<tr>
+<td>${s}</td>
+<td>${score}</td>
+<td><button onclick="startExam('${s}')">Start</button></td>
+</tr>`;
+});
+document.getElementById("subjectTable").innerHTML=table;
+updateRanking();
+}
+
+function startExam(subject){
+currentSubject=subject;
+currentIndex=0;
+answers=[];
+timeLeft=600;
+document.getElementById("dashboard").style.display="none";
+document.getElementById("examPage").style.display="block";
+let student=JSON.parse(localStorage.getItem("student"));
+document.getElementById("examStudent").innerText=
+student.name+"\n"+student.cls;
+document.getElementById("subjectTitle").innerText=subject;
+startTimer();
+showQuestion();
+}
+
+function startTimer(){
+clearInterval(timerInterval);
+timerInterval=setInterval(()=>{
+let min=Math.floor(timeLeft/60);
+let sec=timeLeft%60;
+document.getElementById("timer").innerText=
+min+":"+ (sec<10?"0"+sec:sec);
+timeLeft--;
+if(timeLeft<0){
+clearInterval(timerInterval);
+alert("Time's Up! You Failed.");
+showDashboard();
+}
+},1000);
+}
+
+function showQuestion(){
+let q=questions[currentSubject][currentIndex];
+document.getElementById("questionText").innerText=
+(currentIndex+1)+". "+q.q;
+let opts="";
+q.options.forEach((o,i)=>{
+opts+=`<div class="option" onclick="selectAnswer(${i},this)">${o}</div>`;
+});
+document.getElementById("options").innerHTML=opts;
+let nav="";
+for(let i=0;i<15;i++){
+nav+=`<span onclick="goTo(${i})">${i+1}</span>`;
+}
+document.getElementById("navBox").innerHTML=nav;
+}
+
+function selectAnswer(i,el){
+let correct=questions[currentSubject][currentIndex].answer;
+let all=document.querySelectorAll(".option");
+all.forEach((e,index)=>{
+if(index===correct)e.classList.add("correct");
+else e.classList.add("wrong");
+});
+answers[currentIndex]=i===correct?1:0;
+setTimeout(()=>{
+if(currentIndex<14){
+currentIndex++;
+showQuestion();
+}else{
+finishExam();
+}
+},800);
+}
+
+function goTo(i){
+currentIndex=i;
+showQuestion();
+}
+
+function finishExam(){
+clearInterval(timerInterval);
+let total=answers.reduce((a,b)=>a+b,0);
+let score=Math.round((total/15)*100);
+let student=JSON.parse(localStorage.getItem("student"));
+student.scores[currentSubject]=score;
+localStorage.setItem("student",JSON.stringify(student));
+alert("Finished! Score: "+score);
+showDashboard();
+}
+
+function updateRanking(){
+let student=JSON.parse(localStorage.getItem("student"));
+let rankings=JSON.parse(localStorage.getItem("rankings")||"[]");
+let avg=0,count=0;
+for(let s in student.scores){
+avg+=student.scores[s];count++;
+}
+avg=count?Math.round(avg/count):0;
+let existing=rankings.find(r=>r.name===student.name);
+if(existing){existing.avg=avg;}
+else{
+rankings.push({name:student.name,cls:student.cls,school:student.school,avg});
+}
+rankings.sort((a,b)=>b.avg-a.avg);
+localStorage.setItem("rankings",JSON.stringify(rankings));
+let table="";
+rankings.forEach((r,i)=>{
+table+=`<tr>
+<td>${i+1}</td>
+<td>${r.name}</td>
+<td>${r.cls}</td>
+<td>${r.school}</td>
+<td>${r.avg}</td>
+</tr>`;
+});
+document.getElementById("rankingTable").innerHTML=table;
+}
+
+if(localStorage.getItem("student"))showDashboard();
+window.onload = function(){
+    document.getElementById("loginPage").style.display="flex";
+    document.getElementById("dashboard").style.display="none";
+    document.getElementById("examPage").style.display="none";
+}
+</script>
+
+</body>
+</html>
